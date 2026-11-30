@@ -181,6 +181,31 @@ load helpers
 	is proof inner list-clients -F '#{client_session}'
 }
 
+@test "a working agent stays listed through title spinner changes and opens its original pane" {
+	start_session 0 21
+	title 0 'π > HOME: Reference samples'
+	title 21 'π > TRACE: Ready for samples'
+	agent=$(inner display-message -p -t proof:21 '#{pane_id}')
+	sibling=$(inner split-window -t "$agent" -P -F '#{pane_id}' 'sleep 600')
+	inner select-pane -t "$sibling" -T 'π x Other tool'
+	attach a 110 28
+	outer send-keys -t a BTab
+	eventually shows a 'Keyword or session ID'
+	outer send-keys -l -t a '21'
+	eventually shows a 'Ready for samples'
+	for marker in ⢰ ⣠ ⣄ ⡆ ⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏ ⠁ ⠂ ⠄ ⠠ ⠐ ⠈ ○ ◔ ◑ ◕ ● - '\' '|' / :; do
+		inner select-pane -t "$agent" -T "π $marker TRACE: Working frame [$marker]"
+		outer send-keys -t a F12
+		eventually shows a "Working frame [$marker]" || {
+			outer capture-pane -p -t a >&2
+			return 1
+		}
+	done
+	inner select-pane -t "$agent" -T 'π ◑ TRACE: Opening during a frame'
+	outer send-keys -t a Enter
+	eventually is "$agent" inner display-message -p -t proof '#{pane_id}'
+}
+
 @test "closing a work window keeps the active entry visible on the dock's next page" {
 	start_session {0..12}
 	for index in {0..12}; do title "$index" "π > w$index"; done

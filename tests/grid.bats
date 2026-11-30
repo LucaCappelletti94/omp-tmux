@@ -324,7 +324,7 @@ load helpers
 	title 2.1 'π ⠙ think'
 	title 3.0 'π > On a job'
 	inner set-option -p -t proof:3.0 @omp_state sleeping
-	title 3.1 'π ⠦ grind'
+	title 3.1 'π ⣠ grind'
 	title 4.0 'π > Mapped'
 	inner set-option -p -t proof:4.0 @omp_state 'done'
 	title 4.1 'π > On a job'
@@ -339,7 +339,7 @@ load helpers
 	[ "$(cell a 3 0 0 20)" = '!  0:Choose         ' ]
 	[ "$(cell a 3 0 1 20)" = '✗  1:compute π val… ' ]
 	[ "$(cell a 3 0 2 20)" = '?  2:Decide         ' ]
-	[ "$(cell a 3 0 3 20)" = '⠦  3:On a job       ' ]
+	[ "$(cell a 3 0 3 20)" = '⣠  3:On a job       ' ]
 	[ "$(cell a 3 1 0 20)" = 'z  4:Mapped         ' ]
 	[ "$(cell a 3 1 1 20)" = '✓  5:Mapped         ' ]
 	[ "$(cell a 3 1 2 20)" = '·  6:Resting        ' ]

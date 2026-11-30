@@ -4,7 +4,7 @@
 
 A live status grid and optional [keyboard navigator](docs/shortcuts.md) for [Oh My Pi](https://github.com/can1357/oh-my-pi) agents running in `tmux`.
 
-Oh My Pi keeps each pane title updated as `π <sep> <label>`, with `>` idle, `!` waiting for input and a braille spinner while working. Every window becomes a fixed-width cell showing that state, waiting as soon as any of its panes waits, a purple `^` for manual priority, a green `+` for a bell you have not seen yet, its index and its live label. Titles travel through the pty, so no agent can ever relabel another's window.
+Oh My Pi keeps each pane title updated as `π <sep> <label>`, with `>` for idle, `!` for input and a spinner frame or `:` while working. Every window becomes a fixed-width cell showing that state, waiting as soon as any of its panes waits, a purple `^` for manual priority, a green `+` for a bell you have not seen yet, its index and its live label. Titles travel through the pty, so no agent can ever relabel another's window.
 
 [omp-telegram](https://github.com/LucaCappelletti94/omp-telegram) writes each turn's outcome into the pane option `@omp_state` (`urgent`, `reply`, `sleeping`, `done` or `crashed`) and clears it while the agent works. A window shows the first state any of its panes holds, in the order urgent red `!`, crashed dark red `✗`, waiting or reply yellow `?`, the working spinner, sleeping cyan `z`, done blue `✓` and idle muted `·`. A state counts only while the pane title is omp's, and `crashed` only once it is not, so a dead pane stands out and a pane resumed by hand does not.
 

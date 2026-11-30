@@ -64,6 +64,7 @@ pair_released() {
 
 @test "a pair keeps two independent live prompts through focus cycles and layout changes" {
 	pair_fixture
+	inner select-pane -t "$bravo_pane" -T 'π ⡆ BRAVO: Second endpoint'
 	open_pair
 	is columns pair_orientation
 	local focused first second

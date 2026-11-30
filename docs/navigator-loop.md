@@ -18,6 +18,14 @@ The first local snapshot starts a full draw. A visible spinner is a `Working` si
 | `Alt+z` | Toggle fullscreen for the current work pane. Keep any open dock and its selection | Same |
 | Snapshot or terminal I/O fails | Return the error and restore the terminal if initialized | Same |
 
+The roster and its pane actions read the same `tmux` working-title predicate as the grid and paired view. It accepts each [OMP title spinner style](https://github.com/can1357/oh-my-pi/blob/v19.3.0/packages/coding-agent/src/utils/title-generator.ts#L864-L883) and the static `:` separator. A frame change keeps the same window and pane IDs.
+
+| Pane title at sampling or activation | Roster refresh | Open, pair or move to a group |
+| --- | --- | --- |
+| `π > label` or `π ! label` | Show the idle or waiting agent with its current status | Check the original target |
+| `π` followed by a working separator and a label | Show the working agent on every frame, even in a background split | Check the same target independently of the frame |
+| Ordinary shell title or unknown separator | Exclude it unless the pane has an explicit crash state | Ordinary shells cannot stand in for the selected agent |
+
 ### Pointer input and work focus
 
 The dock requests button reports from its own terminal. The plugin leaves the `tmux` mouse option unchanged. With the default `tmux` mouse bindings and mouse mode on, a work pane can have focus when the user clicks a session. With mouse mode off, `Shift+Tab` can give the dock focus first.

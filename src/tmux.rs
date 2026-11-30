@@ -126,7 +126,7 @@ pub(crate) struct Server {
 const PANE_FORMAT: &str = concat!(
     "#{window_id}\t#{window_index}\t",
     "#{window_active}\t#{pane_id}\t#{pane_active}\t#{pane_last}\t",
-    "#{||:#{@omp_navigator},#{@omp_dock_slot}}\t",
+    "#{||:#{@omp_navigator},#{@omp_dock_slot}}\t#{E:@omp_pane_working}\t",
     "#{s/[\x01-\x1f\x7f]/ /:pane_title}\t#{s/[\x01-\x1f\x7f]/ /:window_name}\t",
     "#{s/[\x01-\x1f\x7f]/ /:pane_current_path}\t#{@omp_state}\t#{@omp_priority}\t#{window_bell_flag}\t",
     "#{@omp_dock_slot}\t#{&&:#{@omp_dock_reserved},",
@@ -555,6 +555,7 @@ struct Pane<'a> {
     active: bool,
     last: bool,
     dock: bool,
+    working_title: bool,
     title: &'a str,
     window_name: &'a str,
     directory: &'a str,
@@ -581,6 +582,7 @@ fn parse_pane(record: &str) -> Option<Pane<'_>> {
         active: fields.next()? == "1",
         last: fields.next()? == "1",
         dock: fields.next()? == "1",
+        working_title: fields.next()? == "1",
         title: fields.next()?,
         window_name: fields.next()?,
         directory: fields.next()?,
@@ -621,7 +623,7 @@ impl<'a> Pane<'a> {
                     _ => Activity::Idle,
                 },
                 "!" => Activity::Waiting,
-                marker if crate::working_status::spinner(marker) => Activity::Working,
+                _ if self.working_title => Activity::Working,
                 _ => return self.crashed(),
             };
             return Some((activity, label));
@@ -683,7 +685,7 @@ mod tests {
     #[test]
     fn a_pane_without_native_timestamps_remains_an_agent() {
         let record =
-            "@4\t1\t0\t%8\t1\t0\t0\tπ > Build\tbuild\t/tmp\t\t\t0\t\t0\t/dev/pts/8\t0\t0\twork";
+            "@4\t1\t0\t%8\t1\t0\t0\t0\tπ > Build\tbuild\t/tmp\t\t\t0\t\t0\t/dev/pts/8\t0\t0\twork";
         let pane = parse_pane(record).unwrap();
         assert_eq!(pane.agent(), Some((Activity::Idle, "Build")));
         assert_eq!(parse_ping(pane.ping), None);

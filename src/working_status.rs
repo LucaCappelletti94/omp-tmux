@@ -20,7 +20,7 @@ pub(crate) fn messages(batch: &str) -> impl Iterator<Item = (&str, &str)> {
     })
 }
 
-pub(crate) fn spinner(marker: &str) -> bool {
+fn spinner(marker: &str) -> bool {
     matches!(
         marker,
         "⠋" | "⠙" | "⠹" | "⠸" | "⠼" | "⠴" | "⠦" | "⠧" | "⠇" | "⠏"

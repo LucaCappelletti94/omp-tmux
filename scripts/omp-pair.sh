@@ -16,7 +16,7 @@ record_key=@omp_pair_record_${session#?}
 dock_script=${0%/*}/omp-dock.sh
 
 # Only fixed tmux identifiers and boolean tests cross the shell boundary.
-agent='#{&&:#{m/r:^π [>!⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏] .+,#{pane_title}},#{==:#{pane_dead},0}}'
+agent='#{&&:#{||:#{m/r:^π [>!] .+,#{pane_title}},#{E:@omp_pane_working}},#{==:#{pane_dead},0}}'
 work() {
 	[ "$(field "$session:$1.$2" "#{session_id} #{window_id} #{pane_id} $agent #{?#{||:#{@omp_navigator},#{@omp_dock_slot}},slot,work}")" = "$session $1 $2 1 work" ]
 }
