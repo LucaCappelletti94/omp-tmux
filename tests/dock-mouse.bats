@@ -31,7 +31,9 @@ load helpers
 }
 
 @test "a focused dock accepts compact clicks with tmux mouse off and ignores clicks through help" {
-	start_session 0 3 8
+	new_session proof 0 3 8
+	inner set-option -g mouse off
+	inner source-file "$BATS_TEST_DIRNAME/../omp-tmux.conf"
 	title 0 'π > CONTROL: Source agent'
 	title 3 'π > FIRST: A matching sample'
 	title 8 'π > SECOND: Another matching sample'

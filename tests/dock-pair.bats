@@ -109,6 +109,14 @@ pair_released() {
 	eventually shows a 'Shift+Tab work'
 }
 
+@test "a paired view leaves a custom prefix Space binding in control" {
+	pair_fixture
+	inner bind-key Space resize-pane -Z
+	open_pair
+	outer send-keys -t a C-b Space
+	eventually is 1 inner display-message -p -t "$pair_window" '#{window_zoomed_flag}'
+}
+
 @test "native prefix selection leaves the requested numbered window active and retires both viewers" {
 	pair_fixture
 	open_pair

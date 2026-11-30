@@ -158,7 +158,8 @@ open|setup)
 		attempt=$((attempt + 1)); [ "$attempt" -lt 40 ] || exit 1
 		sleep 0.05
 	done
-	if tm list-keys -T prefix Space 2>/dev/null | grep -Eq '^bind-key[[:space:]]+-T[[:space:]]+prefix[[:space:]]+Space[[:space:]]+next-layout$'; then
+	# tmux 3.7c sends a single-key result to the status line.
+	if tm list-keys -T prefix | grep -Eq '^bind-key[[:space:]]+-T[[:space:]]+prefix[[:space:]]+Space[[:space:]]+next-layout$'; then
 		tm run-shell -C -t "$session:" '#{@omp_bind_pair_space}'
 	fi
 	sources || exit 1

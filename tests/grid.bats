@@ -83,12 +83,14 @@ load helpers
 	start_session 0 1 2 3 4
 	title 0 'π ! #H #[fg=red]%H'
 	inner rename-window -t proof:2 'w#[fg=red]x'
+	inner select-pane -t proof:3 -T 'π \ path\\to'
 	attach a 80 24
 	refresh
 	eventually row_contains a 3 1 '4:'
 	[ "$(cell a 3 0 0 20)" = '?  0:#H #[fg=red]%H ' ]
 	[ "$(cell a 3 0 1 20 | cut -c4-5)" = '1:' ]
 	[ "$(cell a 3 0 2 20)" = '   2:w#[fg=red]x    ' ]
+	row_contains a 3 0 '\  3:path\\to '
 	case $(styled_row a 3 0) in *$'\e[31m'*) false ;; esac
 }
 

@@ -186,6 +186,7 @@ load helpers
 	title 0 'π > HOME: Reference samples'
 	title 21 'π > TRACE: Ready for samples'
 	agent=$(inner display-message -p -t proof:21 '#{pane_id}')
+	terminal=$(inner display-message -p -t "$agent" '#{pane_tty}')
 	sibling=$(inner split-window -t "$agent" -P -F '#{pane_id}' 'sleep 600')
 	inner select-pane -t "$sibling" -T 'π x Other tool'
 	attach a 110 28
@@ -193,8 +194,8 @@ load helpers
 	eventually shows a 'Keyword or session ID'
 	outer send-keys -l -t a '21'
 	eventually shows a 'Ready for samples'
-	for marker in ⢰ ⣠ ⣄ ⡆ ⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏ ⠁ ⠂ ⠄ ⠠ ⠐ ⠈ ○ ◔ ◑ ◕ ● - '\' '|' / :; do
-		inner select-pane -t "$agent" -T "π $marker TRACE: Working frame [$marker]"
+	for marker in ⢰ ⣠ ⣄ ⡆ ⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏ ⠁ ⠂ ⠄ ⠠ ⠐ ⠈ ○ ◔ ◑ ◕ ● - \\ '|' / :; do
+		printf '\033]2;π %s TRACE: Working frame [%s]\007' "$marker" "$marker" >"$terminal"
 		outer send-keys -t a F12
 		eventually shows a "Working frame [$marker]" || {
 			outer capture-pane -p -t a >&2

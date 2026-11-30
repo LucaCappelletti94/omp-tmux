@@ -127,7 +127,7 @@ const PANE_FORMAT: &str = concat!(
     "#{window_id}\t#{window_index}\t",
     "#{window_active}\t#{pane_id}\t#{pane_active}\t#{pane_last}\t",
     "#{||:#{@omp_navigator},#{@omp_dock_slot}}\t#{E:@omp_pane_working}\t",
-    "#{s/[\x01-\x1f\x7f]/ /:pane_title}\t#{s/[\x01-\x1f\x7f]/ /:window_name}\t",
+    "#{s/[\x01-\x1f\x7f]/ /:#{E:@omp_pane_title}}\t#{s/[\x01-\x1f\x7f]/ /:window_name}\t",
     "#{s/[\x01-\x1f\x7f]/ /:pane_current_path}\t#{@omp_state}\t#{@omp_priority}\t#{window_bell_flag}\t",
     "#{@omp_dock_slot}\t#{&&:#{@omp_dock_reserved},",
     "#{&&:#{==:#{window_linked},0},#{&&:#{==:#{window_zoomed_flag},0},#{e|>=:#{window_width},76}}}}\t",
