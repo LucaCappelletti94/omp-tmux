@@ -12,6 +12,7 @@ const SECTIONS: &[(&str, &[&str])] = &[
             "Type or /   Search by keyword or ID",
             "↑ / ↓       Previous / next, wrapping",
             "Click/Enter Open agent or toggle group",
+            "Wheel/track Scroll a long session list",
             "Backspace   Erase a search character",
             "Esc         Clear search or focus work",
             "Tab         Full / compact view",

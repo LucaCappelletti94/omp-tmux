@@ -34,12 +34,16 @@ The dock requests button reports from its own terminal. The plugin leaves the `t
 | --- | --- | --- | --- |
 | Plain left press on an agent title, visible description or live message | Open the agent drawn there using the same validated work pane as `Enter`. Leave its prompt focused and the dock open | Ignore the press. No activation through the overlay | A visible dock handles a press delivered to it. Other panes retain their mouse behavior |
 | Plain left press anywhere on a visible group heading | Select the heading and toggle its members as `Enter` does. Keep the keyboard in the dock and the current work window unchanged | Ignore | A visible dock handles a press delivered to it |
+| Plain left press on the scrollbar track | Select the row at the proportional position and show its page. Keep the current work window and query | Ignore | A visible dock handles a press delivered to it |
+| Unmodified wheel over the list or track | When the scrollbar is visible, move the highlight one roster row per step and stop at either end. Keep the current work window and query | Ignore | A visible dock handles a wheel event delivered to it. Wheel events in work panes keep native behavior |
 | Press on a field, frame, footer, empty space or an error | Ignore | Ignore | Same |
-| Release, drag, motion, wheel, modified press or another button | Ignore | Ignore | Same |
-| First draw, resize, query, fold, modal, viewport, bell or metadata change | Every full draw replaces clickable areas with the visible roster rows for that frame. Folded members have no target | Clear the roster targets | Keep ordinary input outside the dock |
-| Spinner deadline or unchanged snapshot | Keep the clickable areas for the displayed frame | No roster targets | No change |
+| Release, drag, motion, wheel outside a scrollable list, modified press or another button | Ignore | Ignore | Same |
+| First draw, resize, query, fold, modal, viewport, bell or metadata change | Every full draw replaces the visible roster hit areas and scrollbar extent. Show the bar on the right frame edge if any roster row is offscreen and the track has at least two cells. Folded members have no target | Clear the roster targets and scrollbar | Keep ordinary input outside the dock |
+| Spinner deadline or unchanged snapshot | Keep the hit areas and scrollbar from the displayed frame | No roster targets | No change |
 | `Shift+Tab` | Return to the current work pane at its prompt without opening the highlighted agent | Return to work, retaining the modal | Open or focus the dock. Leave the paired view at its focused source. Pass the key through outside an OMP session |
 | `Alt+z` | Zoom the last work pane in this window and give it the keyboard | Zoom the work pane, keeping the modal | Toggle the current work pane’s zoom. Restore the prior split and retain work focus on exit. A paired view zooms its focused side. Pass the key through outside OMP |
+
+The scrollbar thumb shows how many roster rows fit and where they sit in the current projection. Group headings count as rows and collapsed members do not. A clipped description still has its heading in view. `Page Up` and `Page Down` keep scrolling the selected description, and arrow keys keep wrapping at the list ends. Jumping or scrolling the highlight resets the detail offset and redraws the viewport. The scrollbar keeps no independent scroll position and needs no mouse motion tracking.
 
 ### Opening a work window
 

@@ -6,14 +6,17 @@ use std::io::{self, Write};
 use std::time::{Duration, Instant};
 
 use crossterm::event::{
-    self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
+    self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent,
+    MouseEventKind,
 };
 use ratatui::backend::Backend;
 use ratatui::buffer::Cell;
 use ratatui::layout::{Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::Span;
-use ratatui::widgets::{Block, BorderType, Paragraph};
+use ratatui::widgets::{
+    Block, BorderType, Paragraph, Scrollbar, ScrollbarOrientation, ScrollbarState,
+};
 use ratatui::{DefaultTerminal, Frame};
 
 use self::help::Help;
@@ -125,6 +128,7 @@ struct Navigator {
     help: Option<Help>,
     cursor: usize,
     clickable: Vec<(Rect, usize)>,
+    scroll_area: Option<Rect>,
     detail_offset: usize,
     query: String,
     filtering: bool,
@@ -169,6 +173,7 @@ impl Navigator {
             help: None,
             cursor: 0,
             clickable: Vec::new(),
+            scroll_area: None,
             detail_offset: 0,
             query: String::new(),
             filtering: false,
@@ -307,10 +312,16 @@ impl Navigator {
         } else {
             (self.cursor + steps) % count
         };
-        if self.cursor != next {
-            self.cursor = next;
-            self.detail_offset = 0;
+        self.select_row(next);
+    }
+
+    fn select_row(&mut self, position: usize) -> bool {
+        if self.cursor == position {
+            return false;
         }
+        self.cursor = position;
+        self.detail_offset = 0;
+        true
     }
 
     fn fold_group(&mut self, row: Row, expand: bool) -> Input {
@@ -413,10 +424,7 @@ impl Navigator {
         let Some(&row) = self.roster.rows.get(position) else {
             return Input::Ignore;
         };
-        if self.cursor != position {
-            self.cursor = position;
-            self.detail_offset = 0;
-        }
+        self.select_row(position);
         match row {
             Row::Group(_) => self.fold_group(
                 row,
@@ -433,11 +441,51 @@ impl Navigator {
     }
 
     fn click(&mut self, point: Position, server: &Server) -> Input {
+        if let Some(area) = self
+            .scroll_area
+            .filter(|area| area.contains(point) && point.x == area.right() - 1)
+        {
+            let offset = usize::from(point.y - area.y);
+            let intervals = usize::from(area.height - 1);
+            let last = self.roster.rows.len() - 1;
+            return self.scroll_to(last.saturating_mul(offset) / intervals);
+        }
         let Some(&(_, position)) = self.clickable.iter().find(|(area, _)| area.contains(point))
         else {
             return Input::Ignore;
         };
         self.open_row(position, server)
+    }
+
+    fn scroll_to(&mut self, position: usize) -> Input {
+        if self.select_row(position) {
+            self.error = None;
+            Input::Redraw
+        } else {
+            Input::Ignore
+        }
+    }
+
+    fn mouse(&mut self, mouse: MouseEvent, server: &Server) -> Input {
+        if !mouse.modifiers.is_empty() {
+            return Input::Ignore;
+        }
+        let point = Position::new(mouse.column, mouse.row);
+        match mouse.kind {
+            MouseEventKind::Down(MouseButton::Left) => self.click(point, server),
+            MouseEventKind::ScrollUp | MouseEventKind::ScrollDown
+                if self.scroll_area.is_some_and(|area| area.contains(point)) =>
+            {
+                let last = self.roster.rows.len() - 1;
+                let next = if mouse.kind == MouseEventKind::ScrollUp {
+                    self.cursor.saturating_sub(1)
+                } else {
+                    (self.cursor + 1).min(last)
+                };
+                self.scroll_to(next)
+            }
+            _ => Input::Ignore,
+        }
     }
 
     fn key(&mut self, key: KeyEvent, server: &Server) -> Input {
@@ -622,12 +670,7 @@ fn navigate(
                 continue;
             }
             Event::Key(key) if key.kind != KeyEventKind::Release => navigator.key(key, server),
-            Event::Mouse(mouse)
-                if mouse.kind == MouseEventKind::Down(MouseButton::Left)
-                    && mouse.modifiers.is_empty() =>
-            {
-                navigator.click(Position::new(mouse.column, mouse.row), server)
-            }
+            Event::Mouse(mouse) => navigator.mouse(mouse, server),
             _ => continue,
         };
         match input {
@@ -807,6 +850,7 @@ fn draw_heading(
 impl Navigator {
     fn draw(&mut self, frame: &mut Frame<'_>, spinners: &mut Spinners) {
         self.clickable.clear();
+        self.scroll_area = None;
         spinners.cells.clear();
         spinners.cursor = None;
         let bright = tone(ACCENT).add_modifier(Modifier::BOLD);
@@ -933,6 +977,7 @@ impl Navigator {
             frame.render_widget(Paragraph::new(message).style(bright), body);
             return;
         };
+        let scroll_area = Rect::new(body.x, body.y, body.width + 1, body.height);
         let indent = if self.roster.grouped(&self.query, view) {
             2
         } else {
@@ -1054,6 +1099,24 @@ impl Navigator {
                     take_rows(&mut text_area, 1),
                 );
             }
+        }
+        let visible = self.clickable.len();
+        let offscreen = self.roster.rows.len() - visible;
+        if offscreen != 0 && scroll_area.height >= 2 {
+            self.scroll_area = Some(scroll_area);
+            let mut state = ScrollbarState::new(offscreen + 1)
+                .position(first)
+                .viewport_content_length(visible);
+            frame.render_stateful_widget(
+                Scrollbar::new(ScrollbarOrientation::VerticalRight)
+                    .begin_symbol(None)
+                    .end_symbol(None)
+                    .track_symbol(None)
+                    .thumb_symbol("▐")
+                    .thumb_style(tone(title)),
+                scroll_area,
+                &mut state,
+            );
         }
     }
 }

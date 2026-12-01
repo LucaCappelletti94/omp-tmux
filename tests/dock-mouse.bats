@@ -89,3 +89,50 @@ complete_target_frames() {
 	eventually is "$target" inner display-message -p -t proof '#{pane_id}'
 	is off inner show-options -gv mouse
 }
+
+scrollbar_end() {
+	inner capture-pane -p -t "$1" | awk '/▐$/ { last = NR } END { if (last) print last }'
+}
+
+@test "an overflowing dock scrollbar jumps through the list without opening a session" {
+	start_session {0..12}
+	inner set -t proof mouse on
+	for window in {0..12}; do title "$window" "π > JOB$window: Run details"; done
+	title 0 'π > FIRST: First sample'
+	title 12 'π > LAST: Last sample'
+	attach a 110 14
+	outer send-keys -t a BTab
+	eventually shows a 'Shift+Tab work'
+	eventually shows a 'First sample'
+	dock=$(inner show-options -qv -t proof @omp_dock_pane)
+	track_column=$(inner display-message -p -t "$dock" '#{pane_width}')
+	track_top=$(($(dock_line "$dock" 'Keyword or session ID') + 1))
+	track_bottom=$(($(dock_line "$dock" '^G group') - 1))
+	eventually is "$track_top" dock_line "$dock" '▐'
+	hides a 'Last sample'
+
+	left_click a "$track_column" "$track_bottom"
+	eventually shows a 'Last sample'
+	eventually is "$track_bottom" scrollbar_end "$dock"
+	hides a 'First sample'
+	is 0 inner display-message -p -t proof '#{window_index}'
+	outer send-keys -t a Down
+	eventually shows a 'First sample'
+	eventually is "$track_top" dock_line "$dock" '▐'
+
+	left_click a "$track_column" "$track_bottom"
+	eventually shows a 'Last sample'
+	wheel_events=$(printf '\033[<%d;8;%dM' 65 "$track_top" 64 "$track_top" 64 "$track_top" 65 "$track_top")
+	outer send-keys -l -t a "$wheel_events"
+	is 0 inner display-message -p -t proof '#{window_index}'
+	outer send-keys -t a Enter
+	eventually is 11 inner display-message -p -t proof '#{window_index}'
+
+	outer send-keys -t a BTab
+	eventually shows a 'Shift+Tab work'
+	outer send-keys -l -t a 'first sample'
+	eventually shows a 'First sample'
+	eventually hides a '▐'
+	outer send-keys -t a Escape
+	eventually shows a '▐'
+}
