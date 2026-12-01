@@ -2,9 +2,32 @@
 
 load helpers
 
+complete_target_frames() {
+	# Read both synchronized-output delimiters from the attached terminal's stream.
+	awk '
+		BEGIN { RS = sprintf("%c", 27) }
+		/^(P=1s$|\[\?2026h)/ { frame = 1; prompt = 0; navigator = 0 }
+		/^(P=2s$|\[\?2026l)/ {
+			if (frame && prompt) {
+				target_frames++
+				if (!navigator) incomplete++
+			}
+			frame = 0
+		}
+		frame && /TARGET PROMPT>/ { prompt = 1 }
+		frame && /NAVIGATOR/ { navigator = 1 }
+		END {
+			if (!target_frames) print "No complete terminal frame reached the target prompt"
+			if (incomplete) print incomplete " target frame(s) painted an empty dock"
+			exit (!target_frames || incomplete)
+		}
+	' "$1"
+}
+
 @test "one click on a wrapped description opens its live prompt directly from work" {
 	start_session 0 3
 	inner set -t proof mouse on
+	inner set -as terminal-features ',*:sync'
 	title 0 'π > HOME: Source prompt'
 	title 3 'π > TARGET: Long measurement description for a second line marker'
 	work=$(inner display-message -p -t proof:0 '#{pane_id}')
@@ -22,12 +45,15 @@ load helpers
 	[ "$line" -gt "$(dock_line "$dock" 'Long measurement')" ]
 	outer send-keys -t a Escape
 	eventually is "$work" inner display-message -p -t proof '#{pane_id}'
+	trace="$BATS_TEST_TMPDIR/click-terminal"
+	outer pipe-pane -O -t a "exec cat > '$trace'"
 	left_click a 12 "$line"
 	eventually is "$target" inner display-message -p -t proof '#{pane_id}'
 	eventually shows a 'TARGET PROMPT>'
 	is 0 inner display-message -p -t "$target" '#{pane_in_mode}'
 	eventually shows a 'NAVIGATOR'
 	is "$dock" inner show-options -qv -t proof @omp_dock_pane
+	complete_target_frames "$trace"
 }
 
 @test "a focused dock accepts compact clicks with tmux mouse off and ignores clicks through help" {

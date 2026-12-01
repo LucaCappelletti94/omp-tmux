@@ -135,6 +135,12 @@ const PANE_FORMAT: &str = concat!(
     "#{@omp_dock_ping}\t#{@omp_dock_created}"
 );
 
+const RESERVED_PANE: &str = "#{&&:#{!:#{pane_pid}},#{==:#{@omp_dock_slot},#{session_id}}}";
+const PREPARED_SWITCH: &str = concat!(
+    "#{&&:#{@omp_dock_status},#{&&:#{==:#{@omp_dock_size},#{window_width}x#{window_height}},",
+    "#{==:#{window_zoomed_flag}/#{window_linked}/#{@omp_dock_lock}/#{@omp_pair_busy}/#{@omp_pair_owner},0/0///}}}"
+);
+
 impl Server {
     pub(crate) fn new(socket: OsString, session: String, pane: String) -> Self {
         Self {
@@ -510,8 +516,13 @@ impl Server {
     pub(crate) fn activate(&self, entry: &Entry) -> io::Result<()> {
         let window = format!("{}:{}", self.session, entry.window_id);
         let target = format!("{window}.{}", entry.pane_id);
-        let record = self.command(&["display-message", "-p", "-t", &target, PANE_FORMAT])?;
-        if !parse_pane(record.trim_end_matches('\n')).is_some_and(|pane| {
+        let format = format!("{PANE_FORMAT}\t#{{P:#{{?{RESERVED_PANE},#{{pane_id}},}}}}");
+        let record = self.command(&["display-message", "-p", "-t", &target, &format])?;
+        let (record, reservation) = record
+            .trim_end_matches('\n')
+            .rsplit_once('\t')
+            .unwrap_or_default();
+        if !parse_pane(record).is_some_and(|pane| {
             pane.window_id == entry.window_id
                 && pane.pane_id == entry.pane_id
                 && pane.pane_id != self.pane
@@ -521,7 +532,7 @@ impl Server {
             return Err(io::Error::other("Selected agent is no longer available"));
         }
         let cancel_copy_mode = format!("send-keys -t {} -X cancel", entry.pane_id);
-        self.command(&[
+        let focus = [
             "if-shell",
             "-F",
             "-t",
@@ -532,11 +543,44 @@ impl Server {
             "select-pane",
             "-t",
             &target,
-            ";",
-            "select-window",
-            "-t",
-            &window,
-        ])?;
+        ];
+        if reservation.strip_prefix('%').is_some_and(|number| {
+            !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit())
+        }) {
+            let reservation = format!("{window}.{reservation}");
+            let ready = format!(
+                "#{{&&:{RESERVED_PANE},#{{&&:{PREPARED_SWITCH},\
+                 #{{==:#{{session_id}}:#{{window_id}}.#{{pane_id}},{reservation}}}}}}}"
+            );
+            let renderer = &self.pane;
+            let transfer = format!(
+                "if-shell -F -t '{renderer}' '#{{&&:#{{E:@omp_dock_renderer}},\
+                 #{{==:#{{session_id}}/#{{window_linked}},{}/0}}}}' \
+                 {{ if-shell -F -t '{renderer}' '#{{pane_active}}' \
+                 'select-pane -lZ -t {renderer}' ; \
+                 swap-pane -dZ -s '{renderer}' -t '{reservation}' }}",
+                self.session
+            );
+            // Keep the dock and prompt in the same first visible frame.
+            self.command_with_prefix(
+                &focus,
+                &[
+                    ";",
+                    "if-shell",
+                    "-F",
+                    "-t",
+                    &reservation,
+                    &ready,
+                    &transfer,
+                    ";",
+                    "select-window",
+                    "-t",
+                    &window,
+                ],
+            )?;
+        } else {
+            self.command_with_prefix(&focus, &[";", "select-window", "-t", &window])?;
+        }
         Ok(())
     }
 

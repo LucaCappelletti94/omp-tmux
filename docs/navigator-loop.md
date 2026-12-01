@@ -41,6 +41,21 @@ The dock requests button reports from its own terminal. The plugin leaves the `t
 | `Shift+Tab` | Return to the current work pane at its prompt without opening the highlighted agent | Return to work, retaining the modal | Open or focus the dock. Leave the paired view at its focused source. Pass the key through outside an OMP session |
 | `Alt+z` | Zoom the last work pane in this window and give it the keyboard | Zoom the work pane, keeping the modal | Toggle the current work pane’s zoom. Restore the prior split and retain work focus on exit. A paired view zooms its focused side. Pass the key through outside OMP |
 
+### Opening a work window
+
+The layout helper owns dock reservations. A click and `Enter` validate the same window and work pane. When the destination has an available reservation and the layout lock is idle, `tmux` focuses the work pane, moves the dock and selects the window in one command queue. The first visible frame of that destination contains both the dock and the live prompt.
+
+| Event or job | Situation | Result |
+| --- | --- | --- |
+| Activate a work pane | Same window | Cancel copy mode on that pane and give it focus. Keep the dock in place |
+| Activate a work pane | Another prepared, unshared window with an available reservation and no layout operation in flight | Focus the work pane, move the dock and select the window in the same queue |
+| Activate a work pane | Dock closed, reservation absent or in use, window shared or zoomed, or layout lock held | Focus and select the original work pane. Leave layout repair or closure to the ordinary window hook |
+| Activate a work pane | Target vanished | Stop before the dock swap. Report the selection error |
+| Native number selection, resize, link change, pane exit, dock toggle, fullscreen or pair | Any | Keep native selection and the existing layout reconciliation. Activation does not move the dock while the helper holds its lock |
+| Snapshot or spinner | Any | Keep the renderer and the pending deadlines. After activation, sample the selection and update the dock in its new window |
+
+An activation changes the selected `tmux` window and work pane. It does not recreate the renderer, work panes or session, and it does not discard their history.
+
 The first interior row of the roster shows the search field. An empty field hints at keyword or session ID search. The remaining rows hold results and controls as space permits. The dock receives typing only when focused. A focus change retains the query and editing state. The hardware cursor appears only while editing in the focused dock.
 
 | Input | Idle field | Editing an empty field | Editing a nonempty field |
