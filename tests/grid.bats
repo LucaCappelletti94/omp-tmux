@@ -286,33 +286,37 @@ load helpers
 
 # The @omp_state pane option, written by omp-telegram, colours idle cells by window state.
 @test "state values colour idle cells with their own glyphs" {
-	start_session 0 1 2 3 4
+	start_session 0 1 2 3 4 5
 	inner set-option -p -t proof:0.0 @omp_state urgent
 	inner set-option -p -t proof:1.0 @omp_state reply
 	inner set-option -p -t proof:2.0 @omp_state sleeping
 	inner set-option -p -t proof:3.0 @omp_state 'done'
+	inner set-option -p -t proof:4.0 @omp_state upstream
 	title 0 'π > Burning'
 	title 1 'π > Decide'
 	title 2 'π > On a job'
 	title 3 'π > Mapped'
+	title 4 'π > On a PR'
 	attach a 80 24
 	refresh
 	eventually row_contains a 3 2 '!1 ?1 +0 ^0 ✓1'
 	[ "$(cell a 3 0 0 20)" = '!  0:Burning        ' ]
 	[ "$(cell a 3 0 1 20)" = '?  1:Decide         ' ]
-	[ "$(cell a 3 0 2 20)" = 'z  2:On a job       ' ]
+	[ "$(cell a 3 0 2 20)" = '⏲  2:On a job       ' ]
 	[ "$(cell a 3 0 3 20)" = '✓  3:Mapped         ' ]
-	[ "$(cell a 3 1 0 20)" = '   4:w4             ' ]
+	[ "$(cell a 3 1 0 20)" = '↑  4:On a PR        ' ]
+	[ "$(cell a 3 1 1 20)" = '   5:w5             ' ]
 }
 
 @test "a window takes the first state any of its panes holds, in precedence order" {
-	start_session 0 1 2 3 4 5 6
+	start_session 0 1 2 3 4 5 6 7
 	inner split-window -d -t proof:0 'sleep 600'
 	inner split-window -d -t proof:1 'sleep 600'
 	inner split-window -d -t proof:2 'sleep 600'
 	inner split-window -d -t proof:3 'sleep 600'
 	inner split-window -d -t proof:4 'sleep 600'
 	inner split-window -d -t proof:5 'sleep 600'
+	inner split-window -d -t proof:6 'sleep 600'
 	title 0.0 'π ! Choose'
 	title 0.1 'π > Burning'
 	inner set-option -p -t proof:0.1 @omp_state urgent
@@ -325,33 +329,39 @@ load helpers
 	title 3.0 'π > On a job'
 	inner set-option -p -t proof:3.0 @omp_state sleeping
 	title 3.1 'π ⠦ grind'
-	title 4.0 'π > Mapped'
-	inner set-option -p -t proof:4.0 @omp_state 'done'
+	title 4.0 'π > On a PR'
+	inner set-option -p -t proof:4.0 @omp_state upstream
 	title 4.1 'π > On a job'
 	inner set-option -p -t proof:4.1 @omp_state sleeping
 	title 5.0 'π > Mapped'
 	inner set-option -p -t proof:5.0 @omp_state 'done'
-	title 5.1 'π > Resting'
-	title 6.0 'π > Resting'
+	title 5.1 'π > On a PR'
+	inner set-option -p -t proof:5.1 @omp_state upstream
+	title 6.0 'π > Mapped'
+	inner set-option -p -t proof:6.0 @omp_state 'done'
+	title 6.1 'π > Resting'
+	title 7.0 'π > Resting'
 	attach a 80 24
 	refresh
-	eventually row_contains a 3 1 '6:'
+	eventually row_contains a 3 1 '7:'
 	[ "$(cell a 3 0 0 20)" = '!  0:Choose         ' ]
 	[ "$(cell a 3 0 1 20)" = '✗  1:compute π val… ' ]
 	[ "$(cell a 3 0 2 20)" = '?  2:Decide         ' ]
 	[ "$(cell a 3 0 3 20)" = '⠦  3:On a job       ' ]
-	[ "$(cell a 3 1 0 20)" = 'z  4:Mapped         ' ]
-	[ "$(cell a 3 1 1 20)" = '✓  5:Mapped         ' ]
-	[ "$(cell a 3 1 2 20)" = '·  6:Resting        ' ]
+	[ "$(cell a 3 1 0 20)" = '⏲  4:On a PR        ' ]
+	[ "$(cell a 3 1 1 20)" = '↑  5:Mapped         ' ]
+	[ "$(cell a 3 1 2 20)" = '✓  6:Mapped         ' ]
+	[ "$(cell a 3 1 3 20)" = '·  7:Resting        ' ]
 }
 
 @test "state values hide once the pane title is no longer omp's, crashed shows the reverse way" {
-	start_session 0 1 2 3 4
+	start_session 0 1 2 3 4 5
 	inner set-option -p -t proof:0.0 @omp_state urgent
 	inner set-option -p -t proof:1.0 @omp_state crashed
 	inner set-option -p -t proof:2.0 @omp_state 'done'
 	inner set-option -p -t proof:3.0 @omp_state reply
 	inner set-option -p -t proof:4.0 @omp_state sleeping
+	inner set-option -p -t proof:5.0 @omp_state upstream
 	attach a 80 24
 	refresh
 	eventually row_contains a 3 2 '!0 ?0 +0 ^0 ✓0'
@@ -360,18 +370,21 @@ load helpers
 	[ "$(cell a 3 0 2 20)" = '   2:w2             ' ]
 	[ "$(cell a 3 0 3 20)" = '   3:w3             ' ]
 	[ "$(cell a 3 1 0 20)" = '   4:w4             ' ]
+	[ "$(cell a 3 1 1 20)" = '   5:w5             ' ]
 	title 0 'π > Back'
 	title 1 'π > Restored'
 	title 2 'π > Mapped'
 	title 3 'π > Decide'
 	title 4 'π > On a job'
+	title 5 'π > On a PR'
 	refresh
 	eventually row_contains a 3 2 '!1 ?1 +0 ^0 ✓1'
 	[ "$(cell a 3 0 0 20)" = '!  0:Back           ' ]
 	[ "$(cell a 3 0 1 20)" = '·  1:Restored       ' ]
 	[ "$(cell a 3 0 2 20)" = '✓  2:Mapped         ' ]
 	[ "$(cell a 3 0 3 20)" = '?  3:Decide         ' ]
-	[ "$(cell a 3 1 0 20)" = 'z  4:On a job       ' ]
+	[ "$(cell a 3 1 0 20)" = '⏲  4:On a job       ' ]
+	[ "$(cell a 3 1 1 20)" = '↑  5:On a PR        ' ]
 }
 
 @test "the summary counts urgent and done windows, and reply counts as waiting" {
@@ -390,45 +403,52 @@ load helpers
 }
 
 @test "state glyphs carry their default styles, cleared before the label" {
-	start_session 0 1 2 3
+	start_session 0 1 2 3 4
 	inner set-option -p -t proof:0.0 @omp_state urgent
 	inner set-option -p -t proof:1.0 @omp_state sleeping
 	inner set-option -p -t proof:2.0 @omp_state 'done'
 	inner set-option -p -t proof:3.0 @omp_state crashed
+	inner set-option -p -t proof:4.0 @omp_state upstream
 	title 0 'π > Burning'
 	title 1 'π > On a job'
 	title 2 'π > Mapped'
+	title 4 'π > On a PR'
 	attach a 80 24
 	refresh
-	eventually is '✗  3:w3             ' cell a 2 0 3 20
-	styled=$(styled_row a 2 0)
+	eventually is '↑  4:On a PR        ' cell a 3 1 0 20
+	styled=$(styled_row a 3 0)
 	glyph_styled "$styled" '!' '' '41m'
-	glyph_styled "$styled" z '0:Burning' '46m'
+	glyph_styled "$styled" ⏲ '0:Burning' '46m'
 	glyph_styled "$styled" ✓ '1:On a job' '44m'
 	glyph_styled "$styled" ✗ '2:Mapped' '48;5;88m'
+	glyph_styled "$(styled_row a 3 1)" ↑ '' '36m'
 }
 
 @test "the state styles take effect when set before sourcing and never leak past their glyph" {
-	new_session proof 0 1 2 3
+	new_session proof 0 1 2 3 4
 	inner set -g @omp_style_urgent 'fg=green,bold'
 	inner set -g @omp_style_sleeping 'fg=magenta'
 	inner set -g @omp_style_done 'fg=cyan'
 	inner set -g @omp_style_crashed 'fg=red,bold'
+	inner set -g @omp_style_upstream 'fg=yellow'
 	inner source-file "$root/omp-tmux.conf"
 	inner select-window -t proof:0
 	inner set-option -p -t proof:0.0 @omp_state urgent
 	inner set-option -p -t proof:1.0 @omp_state sleeping
 	inner set-option -p -t proof:2.0 @omp_state 'done'
 	inner set-option -p -t proof:3.0 @omp_state crashed
+	inner set-option -p -t proof:4.0 @omp_state upstream
 	title 0 'π > Burning'
 	title 1 'π > On a job'
 	title 2 'π > Mapped'
+	title 4 'π > On a PR'
 	attach a 80 24
 	refresh
-	eventually is '✗  3:w3             ' cell a 2 0 3 20
-	styled=$(styled_row a 2 0)
+	eventually is '↑  4:On a PR        ' cell a 3 1 0 20
+	styled=$(styled_row a 3 0)
 	glyph_styled "$styled" '!' '' '32m'
-	glyph_styled "$styled" z '0:Burning' '35m'
+	glyph_styled "$styled" ⏲ '0:Burning' '35m'
 	glyph_styled "$styled" ✓ '1:On a job' '36m'
 	glyph_styled "$styled" ✗ '2:Mapped' '31m'
+	glyph_styled "$(styled_row a 3 1)" ↑ '' '33m'
 }
